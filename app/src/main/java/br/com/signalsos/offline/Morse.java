@@ -6,6 +6,8 @@ import java.util.List;
 
 /** Timing for the continuous SOS distress signal. */
 public final class Morse {
+    public static final int SOS_UNIT_MS = 240;
+    public static final int SOS_REPETITIONS = 3;
     private static final String SOS = "...---...";
 
     public static final class Pulse {

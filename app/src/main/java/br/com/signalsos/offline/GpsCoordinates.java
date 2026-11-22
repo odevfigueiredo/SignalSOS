@@ -15,8 +15,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
-import android.widget.Button;
-import android.widget.TextView;
 
 import java.util.concurrent.TimeUnit;
 
@@ -26,11 +24,39 @@ final class GpsCoordinates {
     private static final long MINUTE_MS = TimeUnit.MINUTES.toMillis(1);
     private static final String SENSITIVE_CLIPBOARD_KEY = "android.content.extra.IS_SENSITIVE";
 
+    enum Status {
+        IDLE(R.string.gps_idle, R.string.gps_idle_hint),
+        PERMISSION(R.string.gps_permission, R.string.gps_permission_hint),
+        APPROXIMATE(R.string.gps_approximate, R.string.gps_approximate_hint),
+        DENIED(R.string.gps_denied, R.string.gps_permission_hint),
+        SEARCHING(R.string.gps_searching, R.string.gps_searching_hint),
+        STOPPED(R.string.gps_stopped, R.string.gps_retry_hint),
+        NO_PROVIDER(R.string.gps_no_provider, 0),
+        DISABLED(R.string.gps_disabled, R.string.gps_disabled_hint),
+        ERROR(R.string.gps_error, R.string.gps_retry_hint),
+        TIMEOUT(R.string.gps_timeout, R.string.gps_searching_hint),
+        EXPIRED(R.string.gps_expired, R.string.gps_retry_hint),
+        READY(R.string.gps_ready, 0),
+        COPIED(R.string.gps_copied, 0),
+        CLIPBOARD_ERROR(R.string.gps_clipboard_error, 0),
+        SHARE_ERROR(R.string.gps_share_error, 0);
+
+        final int title;
+        final int hint;
+
+        Status(int title, int hint) {
+            this.title = title;
+            this.hint = hint;
+        }
+    }
+
+    interface Observer {
+        void render(Status status, GpsFix fix, long nowNanos, boolean cached, boolean searching);
+    }
+
     private final Activity activity;
     private final LocationManager manager;
-    private final TextView status;
-    private final Button shareButton;
-    private final Button copyButton;
+    private final Observer observer;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeout = this::onTimeout;
     private final Runnable refresh = this::updateView;
@@ -41,14 +67,12 @@ final class GpsCoordinates {
     private boolean cached;
     private boolean resumed;
     private boolean requestOnResume;
-    private String message = "Localização não consultada.";
+    private Status status = Status.IDLE;
 
-    GpsCoordinates(Activity activity, TextView status, Button shareButton, Button copyButton) {
+    GpsCoordinates(Activity activity, Observer observer) {
         this.activity = activity;
         this.manager = activity.getSystemService(LocationManager.class);
-        this.status = status;
-        this.shareButton = shareButton;
-        this.copyButton = copyButton;
+        this.observer = observer;
         updateView();
     }
 
@@ -59,11 +83,18 @@ final class GpsCoordinates {
             startUpdates();
             return;
         }
-        setMessage("Autorize a localização precisa para consultar o GPS.");
+        setStatus(Status.PERMISSION);
         activity.requestPermissions(new String[]{
                 Manifest.permission.ACCESS_COARSE_LOCATION,
                 Manifest.permission.ACCESS_FINE_LOCATION
         }, PERMISSION_REQUEST);
+    }
+
+    void cancel() {
+        if (listener != null) {
+            stopUpdates();
+            setStatus(Status.STOPPED);
+        }
     }
 
     void onPermissionResult() {
@@ -71,9 +102,7 @@ final class GpsCoordinates {
             requestOnResume = false;
             boolean approximate = activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
                     == PackageManager.PERMISSION_GRANTED;
-            setMessage(approximate
-                    ? "Acesso aproximado concedido. Ative a localização precisa nas permissões do SignalSOS para consultar o GPS."
-                    : "Permissão de localização negada. Autorize a localização precisa para consultar o GPS.");
+            setStatus(approximate ? Status.APPROXIMATE : Status.DENIED);
         } else if (resumed) {
             startUpdates();
         } else {
@@ -87,16 +116,16 @@ final class GpsCoordinates {
             requestOnResume = false;
             startUpdates();
         } else {
+            if ((status == Status.APPROXIMATE || status == Status.DENIED) && hasPrecisePermission()) {
+                status = Status.IDLE;
+            }
             updateView();
         }
     }
 
     void onPause() {
         resumed = false;
-        if (listener != null) {
-            setMessage("Consulta interrompida. Toque em Obter coordenadas para tentar novamente.");
-        }
-        stopUpdates();
+        cancel();
         handler.removeCallbacks(refresh);
     }
 
@@ -109,9 +138,9 @@ final class GpsCoordinates {
         intent.setType("text/plain");
         intent.putExtra(Intent.EXTRA_TEXT, text);
         try {
-            activity.startActivity(Intent.createChooser(intent, "Compartilhar coordenadas"));
+            activity.startActivity(Intent.createChooser(intent, activity.getText(R.string.gps_share)));
         } catch (ActivityNotFoundException unavailable) {
-            setMessage("Nenhum aplicativo disponível para compartilhar as coordenadas.");
+            setStatus(Status.SHARE_ERROR);
         }
     }
 
@@ -122,15 +151,15 @@ final class GpsCoordinates {
         }
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard == null) {
-            setMessage("Área de transferência indisponível.");
+            setStatus(Status.CLIPBOARD_ERROR);
             return;
         }
-        ClipData clip = ClipData.newPlainText("Coordenadas GPS", text);
+        ClipData clip = ClipData.newPlainText(activity.getText(R.string.gps_card_title), text);
         PersistableBundle extras = new PersistableBundle();
         extras.putBoolean(SENSITIVE_CLIPBOARD_KEY, true);
         clip.getDescription().setExtras(extras);
         clipboard.setPrimaryClip(clip);
-        setMessage("Coordenadas copiadas.");
+        setStatus(Status.COPIED);
     }
 
     private boolean hasPrecisePermission() {
@@ -142,16 +171,16 @@ final class GpsCoordinates {
         stopUpdates();
         fix = null;
         if (!hasPrecisePermission()) {
-            setMessage("Autorize a localização precisa para consultar o GPS.");
+            setStatus(Status.PERMISSION);
             return;
         }
         try {
             if (manager == null || !manager.getAllProviders().contains(LocationManager.GPS_PROVIDER)) {
-                setMessage("Este aparelho não possui GPS disponível.");
+                setStatus(Status.NO_PROVIDER);
                 return;
             }
             if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                setMessage("GPS desativado. Ative a localização nas configurações do aparelho.");
+                setStatus(Status.DISABLED);
                 return;
             }
             startedAtNanos = SystemClock.elapsedRealtimeNanos();
@@ -160,7 +189,6 @@ final class GpsCoordinates {
                 fix = previous;
                 cached = true;
             }
-            setMessage("Buscando satélites GPS… Tente em um local a céu aberto.");
             listener = new LocationListener() {
                 @Override public void onLocationChanged(Location reading) {
                     if (listener != this) {
@@ -172,14 +200,14 @@ final class GpsCoordinates {
                         fix = received;
                         cached = false;
                         stopUpdates();
-                        setMessage("");
+                        setStatus(Status.READY);
                     }
                 }
 
                 @Override public void onProviderDisabled(String provider) {
                     if (listener == this) {
                         stopUpdates();
-                        setMessage("GPS desativado. Ative a localização e tente novamente.");
+                        setStatus(Status.DISABLED);
                     }
                 }
 
@@ -191,16 +219,17 @@ final class GpsCoordinates {
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f, listener,
                     Looper.getMainLooper());
             handler.postDelayed(timeout, SEARCH_TIMEOUT_MS);
+            setStatus(Status.SEARCHING);
         } catch (IllegalArgumentException | SecurityException unavailable) {
             stopUpdates();
             fix = null;
-            setMessage("GPS indisponível. Verifique as configurações de localização.");
+            setStatus(Status.ERROR);
         }
     }
 
     private void onTimeout() {
         stopUpdates();
-        setMessage("Nenhum novo sinal GPS em 2 min. Tente novamente a céu aberto.");
+        setStatus(Status.TIMEOUT);
     }
 
     private void stopUpdates() {
@@ -222,8 +251,8 @@ final class GpsCoordinates {
                 reading.getElapsedRealtimeNanos(), reading.getTime());
     }
 
-    private void setMessage(String newMessage) {
-        message = newMessage;
+    private void setStatus(Status newStatus) {
+        status = newStatus;
         updateView();
     }
 
@@ -232,22 +261,15 @@ final class GpsCoordinates {
         long now = SystemClock.elapsedRealtimeNanos();
         if (fix != null && !hasPrecisePermission()) {
             fix = null;
-            message = "Autorize a localização precisa para consultar o GPS.";
+            status = Status.PERMISSION;
         } else if (fix != null && !fix.isUsable(now)) {
             fix = null;
             if (listener == null) {
-                message = "As coordenadas expiraram. Consulte o GPS novamente.";
+                status = Status.EXPIRED;
             }
         }
-        shareButton.setEnabled(fix != null);
-        copyButton.setEnabled(fix != null);
-        if (fix == null) {
-            status.setText(message);
-            return;
-        }
-        String details = fix.displayText(now, cached);
-        status.setText(message.isEmpty() ? details : message + "\n\n" + details);
-        if (resumed) {
+        observer.render(status, fix, now, cached, listener != null);
+        if (resumed && fix != null) {
             long age = fix.ageMillis(now);
             long untilNextUpdate = MINUTE_MS - age % MINUTE_MS;
             handler.postDelayed(refresh, Math.min(untilNextUpdate, GpsFix.MAX_AGE_MS - age));

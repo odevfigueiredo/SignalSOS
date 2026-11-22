@@ -4,7 +4,7 @@
   <p><strong>Sinais de socorro por lanterna, tela e som, com consulta de coordenadas GPS e acesso rápido aos serviços de emergência.</strong></p>
   <p>
     <img src="https://img.shields.io/badge/Status-Em_desenvolvimento-C2410C?style=for-the-badge" alt="Status: em desenvolvimento" />
-    <img src="https://img.shields.io/badge/Vers%C3%A3o-0.2.0-9A3412?style=for-the-badge" alt="Versão 0.2.0" />
+    <img src="https://img.shields.io/badge/Vers%C3%A3o-0.3.0-9A3412?style=for-the-badge" alt="Versão 0.3.0" />
     <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Android 8.0 ou superior" />
     <img src="https://img.shields.io/badge/Opera%C3%A7%C3%A3o-Offline-111827?style=for-the-badge" alt="Operação offline" />
   </p>
@@ -16,22 +16,48 @@
 
 **SignalSOS** é um aplicativo Android de **sinalização manual de emergência**. Ele permite emitir sinais de socorro pela lanterna, pela tela ou pelo alto-falante, consultar a localização do dispositivo e abrir rapidamente o discador para números de emergência no Brasil.
 
-A emissão dos sinais e a consulta ao GPS podem funcionar **sem acesso à internet**. O envio de coordenadas e as ligações dependem dos aplicativos, da cobertura e dos serviços disponíveis no aparelho.
+A emissão dos sinais e a consulta ao GPS podem funcionar **sem acesso à internet**. O envio de coordenadas e as ligações dependem dos aplicativos, da cobertura e dos serviços disponíveis no aparelho. O projeto nasceu no chat [Ideias de projetos offline](https://chatgpt.com/c/6af7d041-b66c-83e9-b103-908683f64357).
+
+<div align="center">
+  <a href="screenshots/sos.png"><img src="screenshots/sos.png" width="340" alt="Tela inicial do SignalSOS com atalhos para lanterna, tela e som e navegação inferior" /></a>
+  <br>
+  <sub>As três formas de sinalizar aparecem logo ao abrir o aplicativo.</sub>
+</div>
 
 ---
 
 ## ✨ Funcionalidades
 
+- **Interface:** abas SOS, GPS e Contatos em uma barra inferior. Durante a emissão, **Parar sinal** fica fixo embaixo da tela.
 - **Sinalização SOS:** emissão do padrão Morse `...---...` usando lanterna, tela ou áudio.
 - **Ciclos controlados:** três repetições do sinal por acionamento, em aproximadamente 20 segundos.
 - **Interrupção imediata:** botão **Parar sinal** e interrupção automática quando o aplicativo sai do primeiro plano.
-- **Consulta de GPS:** obtenção das coordenadas do dispositivo, com busca de até dois minutos e solicitação de localização precisa.
+- **Consulta de GPS:** obtenção das coordenadas do dispositivo, com busca cancelável de até dois minutos e solicitação de localização precisa.
 - **Dados de localização:** identificação de leituras antigas e indicação de idade e precisão estimada, quando disponíveis.
 - **Cópia e compartilhamento:** possibilidade de copiar ou compartilhar uma leitura com menos de 30 minutos.
 - **Contatos de emergência:** atalhos para abrir o discador com **190**, **192**, **193** e **199**.
 - **Uso offline:** sinais locais e GPS independentes de conexão com a internet, respeitando as limitações do dispositivo.
 
 > O SignalSOS não envia mensagens nem realiza chamadas automaticamente. O usuário escolhe se deseja compartilhar informações ou iniciar uma ligação.
+
+---
+
+## 📱 Telas do aplicativo
+
+<table align="center">
+  <tr>
+    <td align="center"><a href="screenshots/sinal-ativo.png"><img src="screenshots/sinal-ativo.png" width="226" alt="Emissão SOS por som com indicador de ciclo, progresso e controle fixo Parar sinal" /></a></td>
+    <td align="center"><a href="screenshots/gps.png"><img src="screenshots/gps.png" width="226" alt="Tela de GPS com latitude, longitude, precisão, idade e opções para copiar ou compartilhar" /></a></td>
+    <td align="center"><a href="screenshots/contatos.png"><img src="screenshots/contatos.png" width="226" alt="Contatos brasileiros com números e botões para abrir o discador" /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Emissão em andamento</sub></td>
+    <td align="center"><sub>Posição GPS</sub></td>
+    <td align="center"><sub>Contatos de emergência</sub></td>
+  </tr>
+</table>
+
+Capturas do APK executado em um emulador Android 16 em modo avião. As coordenadas são simuladas.
 
 ---
 
@@ -56,12 +82,12 @@ A emissão dos sinais e a consulta ao GPS podem funcionar **sem acesso à intern
 2. Inicie a sinalização para emitir três sequências de SOS (`...---...`).
 3. Utilize **Parar sinal** para encerrar a emissão antes do fim do ciclo.
 
-O sinal também é interrompido quando o aplicativo sai do primeiro plano.
+O sinal também é interrompido quando o aplicativo sai do primeiro plano. Após uma emissão luminosa, aguarde um segundo para reiniciá-la.
 
 ### 2. Consultar sua localização
 
-1. Abra a opção de localização e conceda **permissão de localização precisa**.
-2. Mantenha o aplicativo aberto enquanto o GPS procura uma posição, por até dois minutos.
+1. Na aba **GPS**, toque em **Obter coordenadas** e conceda a **permissão de localização precisa**.
+2. Mantenha o aplicativo aberto enquanto o GPS procura uma posição, por até dois minutos. Toque em **Cancelar busca** para interromper.
 3. Confira as coordenadas, a idade da leitura e a precisão estimada, quando informada.
 4. Copie ou compartilhe a posição se a leitura tiver **menos de 30 minutos**.
 
@@ -90,8 +116,9 @@ O projeto utiliza um módulo Android `app/` e o Gradle Wrapper para compilação
 SignalSOS/
 ├── .github/
 │   └── workflows/
-│       └── build-apk.yml       # Workflow de CI (adicione o arquivo fornecido)
+│       └── build-apk.yml       # Workflow de compilação e testes
 ├── app/                        # Aplicativo Android
+├── screenshots/                # Capturas da interface em execução
 ├── gradlew                     # Gradle Wrapper para Linux/macOS
 ├── gradlew.bat                 # Gradle Wrapper para Windows
 └── README.md
@@ -149,7 +176,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 O APK da variante `debug` é assinado com uma **chave de depuração**, apropriada para testes. Não deve ser tratado como uma versão de produção.
 
-Se os arquivos forem disponibilizados na raiz do repositório, também é possível utilizar o `SignalSOS-v0.2.0-debug.apk` e abrir a demonstração `SignalSOS_Demonstracao_Offline.html` no navegador. A demonstração oferece sinais por tela e som; a localização nela depende das permissões e das condições do navegador.
+Use o [APK de teste 0.3.0](SignalSOS-v0.3.0-debug.apk) ou abra a [demonstração offline](SignalSOS_Demonstracao_Offline.html) no navegador. A demonstração oferece sinais por tela e som. A localização nela depende das permissões e do navegador.
 
 ---
 
@@ -157,19 +184,32 @@ Se os arquivos forem disponibilizados na raiz do repositório, também é possí
 
 O fluxo de integração contínua prepara **JDK 17**, **Android SDK 35** e **Build Tools 34.0.0** e executa:
 
-- Testes unitários disponíveis no módulo Android (`:app:testDebugUnitTest`).
+- Testes Java da cadência Morse, da validade de coordenadas e da formatação de localização.
 - Compilação do APK de depuração (`:app:assembleDebug`).
 - Análise estática pelo Android Lint (`:app:lintDebug`).
-- Verificação da assinatura do APK e listagem das permissões declaradas.
+- Verificação da assinatura e das permissões do APK. O fluxo falha se encontrar internet, ligação direta ou envio de SMS.
 - Publicação do APK compilado como artefato no GitHub Actions.
 
-Para executar essas verificações localmente:
+Para executar os testes de lógica em um terminal Bash com JDK 17:
 
 ```bash
-bash ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+mkdir -p build/checks
+javac --release 17 -encoding UTF-8 -d build/checks \
+  app/src/main/java/br/com/signalsos/offline/Morse.java \
+  app/src/main/java/br/com/signalsos/offline/GpsFix.java \
+  tests/MorseTest.java tests/GpsFixTest.java
+java -cp build/checks MorseTest
+java -cp build/checks br.com.signalsos.offline.GpsFixTest
 ```
 
 No GitHub, abra **Actions → Compilar e testar SignalSOS**, execute o fluxo e, quando a compilação concluir com sucesso, baixe o artefato `signalsos-debug-apk`.
+
+### Validação da versão 0.3.0
+
+- Os testes de Morse e coordenadas passaram. O APK foi compilado, teve a assinatura conferida e passou pelo Android Lint sem erros.
+- Em Android 16, com modo avião ativo, a emissão pela tela concluiu três ciclos e parou ao ir para segundo plano. A interface de áudio iniciou a sinalização e respondeu ao botão **Parar sinal**.
+- No GPS, conferi a permissão aproximada, o cancelamento da busca, a leitura simulada, a cópia e a abertura do compartilhamento. A lista mostrou os quatro números e o atalho da Polícia Militar abriu o discador sem ligar.
+- Em uma tela de 320 dp com a fonte do Android em 200%, conferi os alvos da navegação inferior, o acesso aos controles por rolagem e as coordenadas em uma coluna.
 
 ### Verificação em dispositivo
 
@@ -195,12 +235,9 @@ Teste em um aparelho Android real, preferencialmente em **modo avião**, para co
 
 ---
 
-## 🧭 Próximos passos
+## 🧭 Pesquisa de design
 
-- Expandir os testes automatizados e a cobertura em diferentes versões do Android.
-- Aprimorar as mensagens sobre disponibilidade e precisão do GPS.
-- Aperfeiçoar a acessibilidade dos controles de sinalização.
-- Ampliar a validação em dispositivos físicos e cenários sem conexão.
+A [pesquisa aplicada ao SignalSOS](docs/DECISOES_DE_DESIGN.md) reúne as fontes, a análise de contraste e as decisões sobre uso sob pressão, controles de sinalização e privacidade do GPS.
 
 ---
 

@@ -35,11 +35,19 @@ jobs:
       - name: Instalar Android SDK 35 e Build Tools 34.0.0
         run: sdkmanager --install 'platforms;android-35' 'build-tools;34.0.0'
 
-      - name: Executar testes unitários
-        run: bash ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Testar cadência Morse e coordenadas GPS
+        run: |
+          checks="$RUNNER_TEMP/signalsos-checks"
+          mkdir -p "$checks"
+          javac --release 17 -encoding UTF-8 -d "$checks" \
+            app/src/main/java/br/com/signalsos/offline/Morse.java \
+            app/src/main/java/br/com/signalsos/offline/GpsFix.java \
+            tests/MorseTest.java tests/GpsFixTest.java
+          java -cp "$checks" MorseTest
+          java -cp "$checks" br.com.signalsos.offline.GpsFixTest
 
       - name: Compilar e verificar Android Lint
-        run: bash ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
+        run: bash ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 
       - name: Conferir assinatura e permissões do APK
         shell: bash
@@ -56,7 +64,12 @@ jobs:
           test -s "$apk"
           "$tools/apksigner" verify --verbose "$apk"
           echo 'Permissões declaradas pelo APK:'
-          "$tools/aapt2" dump permissions "$apk"
+          permissions=$("$tools/aapt2" dump permissions "$apk")
+          printf '%s\n' "$permissions"
+          if grep -Eq "name='android\.permission\.(INTERNET|CALL_PHONE|SEND_SMS)'" <<< "$permissions"; then
+            echo 'O APK declara permissão de internet, chamada direta ou envio de SMS.' >&2
+            exit 1
+          fi
           echo 'SHA-256 do arquivo APK:'
           sha256sum "$apk"
 

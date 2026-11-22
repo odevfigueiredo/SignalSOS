@@ -54,10 +54,26 @@ final class GpsFix {
         return age >= 0 && age < MAX_AGE_MS;
     }
 
+    String latitudeText() {
+        return coordinateText(latitude);
+    }
+
+    String longitudeText() {
+        return coordinateText(longitude);
+    }
+
+    long ageMinutes(long nowNanos) {
+        return TimeUnit.MILLISECONDS.toMinutes(ageMillis(nowNanos));
+    }
+
+    Long accuracyMeters() {
+        return accuracyMeters == null ? null : (long) Math.ceil(accuracyMeters);
+    }
+
     String displayText(long nowNanos, boolean cached) {
         String source = cached ? "Última posição GPS do aparelho" : "Posição GPS desta consulta";
-        return String.format(Locale.US, "%s\nLatitude: %.6f\nLongitude: %.6f\n%s\n%s",
-                source, latitude, longitude, ageText(nowNanos), accuracyText());
+        return String.format(Locale.US, "%s\nLatitude: %s\nLongitude: %s\n%s\n%s",
+                source, latitudeText(), longitudeText(), ageText(nowNanos), accuracyText());
     }
 
     String shareText(long nowNanos, boolean cached) {
@@ -73,15 +89,20 @@ final class GpsFix {
                 latitude, longitude);
     }
 
+    private static String coordinateText(double degrees) {
+        return String.format(Locale.US, "%.6f", degrees);
+    }
+
     private String ageText(long nowNanos) {
-        long minutes = TimeUnit.MILLISECONDS.toMinutes(ageMillis(nowNanos));
+        long minutes = ageMinutes(nowNanos);
         return minutes == 0 ? "Idade da posição: menos de 1 min" : "Idade da posição: " + minutes + " min";
     }
 
     private String accuracyText() {
-        if (accuracyMeters == null) {
+        Long meters = accuracyMeters();
+        if (meters == null) {
             return "Precisão estimada: indisponível";
         }
-        return String.format(Locale.US, "Precisão estimada: ±%d m", (long) Math.ceil(accuracyMeters));
+        return String.format(Locale.US, "Precisão estimada: ±%d m", meters);
     }
 }
