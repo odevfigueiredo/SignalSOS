@@ -176,7 +176,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 O APK da variante `debug` é assinado com uma **chave de depuração**, apropriada para testes. Não deve ser tratado como uma versão de produção.
 
-Use o [APK de teste 0.3.0](SignalSOS-v0.3.0-debug.apk) ou abra a [demonstração offline](SignalSOS_Demonstracao_Offline.html) no navegador. A demonstração oferece sinais por tela e som. A localização nela depende das permissões e do navegador.
+Prefira compilar o APK de teste a partir de uma revisão identificada ou obter o artefato correspondente em [GitHub Actions](https://github.com/odevfigueiredo/SignalSOS/actions). Os APKs de depuração históricos permanecem preservados, mas não constituem releases de produção. A [demonstração offline](SignalSOS_Demonstracao_Offline.html) pode ser aberta no navegador. A demonstração oferece sinais por tela e som. A localização nela depende das permissões e do navegador.
 
 ---
 
@@ -244,3 +244,8 @@ A [pesquisa aplicada ao SignalSOS](docs/DECISOES_DE_DESIGN.md) reúne as fontes,
 <div align="center">
   <sub>Desenvolvido por <a href="https://github.com/odevfigueiredo">Jonatha Figueiredo</a>.</sub>
 </div>
+
+
+## Critérios para uma próxima versão
+
+Verificar lanterna, tela e áudio em aparelhos físicos; interrupção ao sair do primeiro plano; GPS antigo ou impreciso; permissão negada; modo avião e botão de parada acessível. Não realizar chamadas reais de emergência durante testes. Alertar antes de sinal luminoso; evitar exposição de pessoas fotossensíveis. O aplicativo não garante que um sinal seja recebido. Uma distribuição estável exige pacote assinado, checksum, revisão de permissões, licença e relatório de testes. Não foram publicados novos binários nesta revisão.
