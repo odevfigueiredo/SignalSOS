@@ -10,6 +10,8 @@
   </p>
 </div>
 
+[![Compilar e testar SignalSOS](https://github.com/odevfigueiredo/SignalSOS/actions/workflows/build-apk.yml/badge.svg?branch=main)](https://github.com/odevfigueiredo/SignalSOS/actions/workflows/build-apk.yml)
+
 ---
 
 ## 🚨 Sobre
