@@ -16,7 +16,7 @@
 
 **SignalSOS** é um aplicativo Android de **sinalização manual de emergência**. Ele permite emitir sinais de socorro pela lanterna, pela tela ou pelo alto-falante, consultar a localização do dispositivo e abrir rapidamente o discador para números de emergência no Brasil.
 
-A emissão dos sinais e a consulta ao GPS podem funcionar **sem acesso à internet**. O envio de coordenadas e as ligações dependem dos aplicativos, da cobertura e dos serviços disponíveis no aparelho. O projeto nasceu no chat [Ideias de projetos offline](https://chatgpt.com/c/6af7d041-b66c-83e9-b103-908683f64357).
+A emissão dos sinais e a consulta ao GPS podem funcionar **sem acesso à internet**. O envio de coordenadas e as ligações dependem dos aplicativos, da cobertura e dos serviços disponíveis no aparelho.
 
 <div align="center">
   <a href="screenshots/sos.png"><img src="screenshots/sos.png" width="340" alt="Tela inicial do SignalSOS com atalhos para lanterna, tela e som e navegação inferior" /></a>
