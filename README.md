@@ -190,7 +190,7 @@ O fluxo de integração contínua prepara **JDK 17**, **Android SDK 35** e **Bui
 - Compilação do APK de depuração (`:app:assembleDebug`).
 - Análise estática pelo Android Lint (`:app:lintDebug`).
 - Verificação da assinatura e das permissões do APK. O fluxo falha se encontrar internet, ligação direta ou envio de SMS.
-- Publicação do APK compilado como artefato no GitHub Actions.
+- Disponibilização do APK por 2 dias nas execuções manuais.
 
 Para executar os testes de lógica em um terminal Bash com JDK 17:
 
@@ -204,7 +204,7 @@ java -cp build/checks MorseTest
 java -cp build/checks br.com.signalsos.offline.GpsFixTest
 ```
 
-No GitHub, abra **Actions → Compilar e testar SignalSOS**, execute o fluxo e, quando a compilação concluir com sucesso, baixe o artefato `signalsos-debug-apk`.
+No GitHub, abra **Actions → Compilar e testar SignalSOS → Run workflow**. Quando a compilação terminar, baixe `signalsos-debug-apk` na seção **Artifacts**.
 
 ### Validação da versão 0.3.0
 
